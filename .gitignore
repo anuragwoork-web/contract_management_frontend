@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Environment
+.env
+.env.local
+
+# Uploaded documents
+backend/storage/*
+!backend/storage/.gitkeep
+release/*
+
+# Node
+node_modules/
+dist/
+*.local
+tsconfig.tsbuildinfo
+
+# Editors / OS
+# Excel lock files next to template_data.xlsx
+~$*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

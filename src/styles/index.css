@@ -1,0 +1,476 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/**
+ * Aurora — the component layer.
+ *
+ * Every class here is a token the pages already speak: .card, .btn-*, .input,
+ * .th, .badge. Redefining them here is what carries the new identity through
+ * every screen at once, rather than one page at a time.
+ */
+
+@layer base {
+  :root {
+    /* Surfaces and text as custom properties, so anything that cannot reach
+       for a Tailwind class (inline styles, canvas) reads the same values. */
+    --canvas: #f8fafc;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --ink-muted: #64748b;
+    --hairline: rgb(15 23 42 / 0.07);
+
+    /* The one radius the product repeats. */
+    --radius: 0.75rem;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans text-base antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+  }
+
+  /* Numbers in tables and metrics line up under each other. */
+  table, .tabular, .metric { font-variant-numeric: tabular-nums; }
+
+  /*
+   * Stop a swipe from leaving the page.
+   *
+   * The wide grids (deadlines, drawing reviews, the checklist) scroll
+   * sideways. Once one reaches its end the overscroll chains up to the
+   * viewport, where a two-finger swipe is the browser's back/forward gesture —
+   * so carrying on scrolling navigated away, losing unsaved edits. `none` at
+   * the root refuses that default action however far the overscroll chains,
+   * and takes pull-to-refresh with it, which would do the same damage on a
+   * touch screen. Ordinary scrolling is untouched.
+   */
+  html, body { overscroll-behavior: none; }
+
+  * { scrollbar-width: thin; scrollbar-color: rgb(203 213 225) transparent; }
+  *::-webkit-scrollbar { width: 9px; height: 9px; }
+  *::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-slate-300/80;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    @apply bg-slate-400/80;
+    background-clip: content-box;
+  }
+
+  /*
+   * One focus ring for the whole product, and only for keyboard users — a
+   * mouse click should not leave a halo behind.
+   */
+  :focus-visible {
+    outline: 2px solid theme('colors.brand.500');
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+
+  /* Honour the system setting. Everything below degrades to instant. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  ::selection { @apply bg-brand-200/70 text-brand-900; }
+}
+
+@layer components {
+  /* ------------------------------------------------------------- surfaces */
+
+  /*
+   * The card. A hairline drawn in the shadow instead of a border, plus two
+   * shadow layers — that pairing is what separates a 2026 surface from a 2016
+   * one, where the border did all the work and the result read as a
+   * spreadsheet.
+   */
+  .card {
+    @apply bg-surface rounded-2xl transition-shadow duration-200;
+    box-shadow:
+      0 0 0 1px var(--hairline),
+      0 1px 2px -1px rgb(15 23 42 / 0.06),
+      0 4px 12px -4px rgb(15 23 42 / 0.05);
+  }
+
+  /* A card that answers the pointer: for anything clickable. */
+  .card-interactive {
+    @apply card cursor-pointer ease-out duration-[250ms];
+    transition-property: box-shadow, transform, background-color;
+  }
+  .card-interactive:hover {
+    /* -6px, per the interaction spec. */
+    @apply -translate-y-1.5;
+    background-color: #fdfffe;
+    box-shadow:
+      0 0 0 1px rgb(16 185 129 / 0.30),
+      0 8px 16px -8px rgb(15 23 42 / 0.10),
+      0 24px 48px -12px rgb(6 78 59 / 0.18);
+  }
+  .card-interactive:active { @apply translate-y-0 duration-75; }
+
+  /*
+   * A surface the cursor may tilt. It needs no hover rules of its own — the
+   * cursor writes the transform — but it does need the timing and the
+   * backface hint, so a 3-degree rotation stays crisp rather than resampling
+   * the text inside it.
+   */
+  .card-tilt {
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+    transition: box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .card-tilt:hover {
+    background-color: #fdfffe;
+    box-shadow:
+      0 0 0 1px rgb(16 185 129 / 0.30),
+      0 8px 16px -8px rgb(15 23 42 / 0.10),
+      0 24px 48px -12px rgb(6 78 59 / 0.18);
+  }
+  /*
+   * The lift for a tile the cursor is not driving — a touch screen, reduced
+   * motion, or a pointer that has not reached it yet. The cursor's own
+   * transform includes translateY(-4px), so the two agree and there is no
+   * jump when it takes over.
+   */
+  @media (hover: hover) {
+    .card-tilt:hover:not([style*="transform"]) {
+      transform: translateY(-4px);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
+  /* Glass, only where something floats over content that keeps moving. */
+  .glass {
+    @apply bg-white/80 backdrop-blur-xl backdrop-saturate-150;
+    box-shadow: 0 0 0 1px var(--hairline), 0 8px 24px -12px rgb(15 23 42 / 0.12);
+  }
+
+  .hairline { border-color: var(--hairline); }
+
+  /* -------------------------------------------------------------- buttons */
+
+  .btn {
+    @apply relative inline-flex items-center justify-center gap-2 px-4 h-9
+           rounded-lg text-sm font-medium whitespace-nowrap select-none
+           transition-all duration-150 ease-out
+           disabled:opacity-45 disabled:cursor-not-allowed disabled:shadow-none;
+  }
+  .btn:not(:disabled):active { @apply scale-[0.98]; }
+
+  /*
+   * Primary. The gradient sits under a 1px white inset, which reads as a lit
+   * top edge and is most of what gives the button its weight. Hover deepens
+   * the same gradient rather than swapping colour, so it cannot flicker.
+   */
+  .btn-primary {
+    @apply btn text-white bg-brand-gradient;
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.18),
+      0 1px 2px 0 rgb(15 23 42 / 0.10),
+      0 4px 14px -4px rgb(5 150 105 / 0.45);
+  }
+  .btn-primary:not(:disabled):hover {
+    @apply brightness-[1.06] -translate-y-px;
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.22),
+      0 2px 4px 0 rgb(15 23 42 / 0.10),
+      0 8px 20px -6px rgb(5 150 105 / 0.55);
+  }
+
+  .btn-secondary {
+    @apply btn bg-surface text-slate-700;
+    box-shadow: 0 0 0 1px rgb(15 23 42 / 0.09), 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  }
+  .btn-secondary:not(:disabled):hover {
+    @apply bg-slate-50 text-ink;
+    box-shadow: 0 0 0 1px rgb(15 23 42 / 0.14), 0 2px 6px -1px rgb(15 23 42 / 0.08);
+  }
+
+  .btn-ghost { @apply btn text-ink-muted hover:bg-slate-100 hover:text-ink; }
+
+  .btn-danger {
+    @apply btn text-white bg-gradient-to-b from-rose-500 to-rose-600;
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.16),
+      0 4px 14px -4px rgb(239 68 68 / 0.45);
+  }
+  .btn-danger:not(:disabled):hover { @apply brightness-[1.06] -translate-y-px; }
+
+  /* Quiet primary — primary intent without competing with the real one. */
+  .btn-soft { @apply btn bg-brand-50 text-brand-700 hover:bg-brand-100; }
+
+  .btn-sm { @apply h-8 px-3 text-xs gap-1.5 rounded-md; }
+  .btn-xs { @apply h-7 px-2.5 text-2xs gap-1 rounded-md; }
+  .btn-lg { @apply h-11 px-5 text-base rounded-xl; }
+  /* Square, for a lone icon. */
+  .btn-icon { @apply px-0 w-9 shrink-0; }
+  .btn-icon.btn-sm { @apply w-8; }
+  .btn-icon.btn-xs { @apply w-7; }
+
+  /* ---------------------------------------------------------------- forms */
+
+  /*
+   * Inputs carry their outline in the box-shadow rather than a border, so
+   * focus can thicken the ring without the control changing size and nudging
+   * the layout a pixel sideways.
+   */
+  .input {
+    @apply w-full px-3.5 h-10 rounded-lg text-base bg-surface text-ink
+           placeholder:text-ink-subtle border-0 transition-shadow duration-150
+           disabled:bg-slate-50 disabled:text-ink-muted disabled:cursor-not-allowed;
+    box-shadow: 0 0 0 1px rgb(15 23 42 / 0.10), 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  }
+  .input:hover:not(:disabled):not(:focus) {
+    box-shadow: 0 0 0 1px rgb(15 23 42 / 0.16), 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  }
+  .input:focus {
+    @apply outline-none ring-0;
+    box-shadow:
+      0 0 0 1px theme('colors.brand.500'),
+      0 0 0 4px rgb(16 185 129 / 0.14);
+  }
+  .input[aria-invalid='true'] {
+    box-shadow: 0 0 0 1px theme('colors.danger'), 0 0 0 4px rgb(239 68 68 / 0.12);
+  }
+
+  textarea.input { @apply h-auto py-2.5 leading-relaxed; }
+  select.input {
+    @apply pr-9 appearance-none bg-no-repeat cursor-pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+  }
+
+  /*
+   * Checkboxes and radios. `accent-color` restyles the native control rather
+   * than replacing it with a div, so it keeps its keyboard behaviour, its
+   * indeterminate state and its announcement to a screen reader — none of
+   * which a hand-built one gets for free.
+   */
+  input[type='checkbox'], input[type='radio'] {
+    @apply w-4 h-4 shrink-0 cursor-pointer rounded border-slate-300
+           transition-shadow;
+    accent-color: theme('colors.brand.600');
+  }
+  input[type='checkbox']:focus-visible, input[type='radio']:focus-visible {
+    outline: 2px solid theme('colors.brand.500');
+    outline-offset: 2px;
+  }
+  input[type='checkbox']:disabled, input[type='radio']:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+
+  /*
+   * A titled group of fields inside a dialog.
+   *
+   * Admin forms collect two or three distinct things — who the person is,
+   * what they may do, how they sign in — and as one flat grid those read as
+   * a wall of inputs. The rule and the label cost almost nothing and give the
+   * eye somewhere to rest.
+   */
+  .field-group {
+    @apply pt-5 mt-5 border-t hairline border-t-[1px] first:pt-0 first:mt-0
+           first:border-t-0;
+  }
+  .field-group > .field-group-title {
+    @apply section-title mb-3.5 block;
+  }
+
+  .label {
+    @apply block text-xs font-semibold text-slate-700 mb-1.5 tracking-[0.01em];
+  }
+  .hint { @apply text-xs text-ink-muted mt-1.5 leading-relaxed; }
+  .error-text { @apply text-xs text-danger mt-1.5 font-medium; }
+
+  /*
+   * Floating label. The input keeps a transparent placeholder so
+   * :placeholder-shown can tell an empty field from a filled one; the label
+   * then rides up into the field's top edge.
+   */
+  .float-field { @apply relative; }
+  .float-field > .input { @apply pt-5 pb-1.5 h-[3.25rem]; }
+  .float-field > .input::placeholder { @apply text-transparent; }
+  .float-field > .float-label {
+    @apply absolute left-3.5 top-1.5 text-2xs font-semibold text-brand-700
+           pointer-events-none origin-left transition-all duration-150 ease-out;
+  }
+  .float-field > .input:placeholder-shown:not(:focus) + .float-label {
+    @apply top-1/2 -translate-y-1/2 text-base font-normal text-ink-subtle;
+  }
+
+  /*
+   * The variant with a leading icon. At rest the label sits beside the icon;
+   * once it floats it returns to the field's left edge, because up there the
+   * icon is no longer beside it and an indent would look like a mistake.
+   */
+  .float-field-icon > .input { @apply pl-11; }
+  .float-field-icon > .float-label { @apply left-3.5; }
+  .float-field-icon > .input:placeholder-shown:not(:focus) + .float-label {
+    @apply left-11;
+  }
+
+  /* ------------------------------------------------------------- feedback */
+
+  .badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-md
+           text-2xs font-semibold tracking-[0.01em] whitespace-nowrap;
+  }
+  .badge-dot::before {
+    content: '';
+    @apply w-1.5 h-1.5 rounded-full bg-current opacity-70 shrink-0;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs
+           font-medium bg-slate-100 text-slate-700 transition-colors
+           hover:bg-slate-200;
+  }
+  /* The chosen one in a row of chips — a filter that is currently on. */
+  .chip-active {
+    @apply bg-brand-600 text-white hover:bg-brand-700;
+  }
+  .chip-active .text-ink-subtle { @apply text-white/70; }
+
+  /* The loading placeholder: a sweep of light, not a grey pulse. */
+  .skeleton { @apply relative overflow-hidden rounded-lg bg-slate-100; }
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full animate-shimmer;
+    background-image: linear-gradient(
+      90deg, transparent, rgb(255 255 255 / 0.65), transparent);
+  }
+
+  /* --------------------------------------------------------------- tables */
+
+  /*
+   * `overscroll-contain` keeps a sideways scroll inside the grid: reaching the
+   * last column simply stops, rather than handing the gesture to the page
+   * behind it.
+   */
+  .table-wrap { @apply overflow-x-auto overscroll-x-contain; }
+
+  /* Any panel that scrolls on its own, for the same reason vertically. */
+  .scroll-area { @apply overflow-y-auto overscroll-contain; }
+
+  /*
+   * The header sticks, so column names survive a long scroll. It needs its own
+   * background (it is transparent over scrolled rows otherwise) and draws its
+   * bottom rule with an inset shadow, because a border-bottom on a sticky cell
+   * scrolls away with the row.
+   */
+  .th {
+    @apply sticky top-0 z-10 px-4 py-2.5 text-left text-2xs font-semibold
+           text-ink-muted uppercase tracking-[0.06em] whitespace-nowrap
+           bg-slate-50/95 backdrop-blur-sm;
+    box-shadow: inset 0 -1px 0 0 var(--hairline);
+  }
+  .td { @apply px-4 py-3.5 text-base text-slate-700 align-middle; }
+
+  /*
+   * Density.
+   *
+   * A nineteen-column contract grid and a six-row admin list want different
+   * row heights, and which one a person prefers depends on their screen more
+   * than on the data. `data-density` on the scroll wrapper sets it for the
+   * whole table, so a toggle is one attribute rather than a class on every
+   * cell.
+   */
+  [data-density='compact'] .td { @apply py-2 text-sm; }
+  [data-density='compact'] .th { @apply py-2; }
+  [data-density='relaxed'] .td { @apply py-5; }
+
+  /*
+   * The primary cell — the one carrying the row's name. It gets a coloured
+   * rail that fills in on hover, which is what gives a long list a sense of
+   * where the pointer is without striping every row.
+   */
+  .td-primary {
+    @apply relative font-medium text-ink;
+  }
+  .td-primary::before {
+    content: '';
+    @apply absolute left-0 inset-y-1 w-[3px] rounded-r-full bg-brand-gradient
+           opacity-0 transition-opacity duration-150;
+  }
+  tr:hover > .td-primary::before { @apply opacity-100; }
+
+  /* A second line under a cell's main value: code, timestamp, owner. */
+  .td-sub { @apply block text-2xs text-ink-subtle mt-0.5 font-normal; }
+
+  /*
+   * Zebra striping, off by default. On a wide grid where the eye has to track
+   * across nineteen columns it is genuinely useful; on a five-column list it
+   * is just noise, so it is opt-in per table.
+   */
+  [data-zebra='true'] tbody tr:nth-child(even) { @apply bg-slate-50/40; }
+
+  /* The container. Rounded, clipped, and its own scroll context. */
+  .table-card {
+    @apply card overflow-hidden;
+  }
+
+  .row-hover { @apply transition-colors duration-100 hover:bg-brand-50/40; }
+
+  /*
+   * Row actions stay out of the way until the row is hovered or something in
+   * it takes focus. On a touch screen there is no hover, so they are always
+   * visible there.
+   */
+  .row-actions {
+    @apply opacity-0 transition-opacity duration-150 focus-within:opacity-100
+           md:group-hover:opacity-100;
+  }
+  @media (hover: none) { .row-actions { @apply opacity-100; } }
+
+  /* ------------------------------------------------------------ structure */
+
+  .section-title {
+    @apply text-2xs font-semibold text-ink-muted uppercase tracking-[0.07em];
+  }
+  .metric { @apply text-3xl font-semibold text-ink tracking-tight; }
+
+  /* Sidebar navigation item, and the rail that marks the active one. The
+     resting colour is the green-tinted grey, not slate: on a green ground a
+     cool grey picks up a faint lilac cast. */
+  .nav-item {
+    @apply relative flex items-center gap-3 h-9 px-3 rounded-lg text-sm
+           font-medium text-onDark-muted transition-colors duration-150
+           hover:text-white hover:bg-white/[0.07];
+  }
+  .nav-item-active { @apply text-white bg-white/[0.09]; }
+  .nav-item-active::before {
+    content: '';
+    @apply absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5
+           rounded-r-full bg-brand-gradient;
+  }
+
+  /* One toggle, used for tabs, segmented controls and view switches. */
+  .segment { @apply inline-flex items-center p-1 rounded-xl bg-slate-100/80 gap-0.5; }
+  .segment-item {
+    @apply inline-flex items-center justify-center gap-1.5 px-3 h-7 rounded-lg
+           text-xs font-medium text-ink-muted transition-all duration-150
+           hover:text-ink;
+  }
+  .segment-item-active { @apply bg-surface text-ink shadow-xs; }
+}
+
+@layer utilities {
+  /* Gradient text, for the one or two places a headline earns it. */
+  .text-gradient { @apply bg-brand-gradient bg-clip-text text-transparent; }
+
+  /* A skip link and anything else that should appear only on focus. */
+  .sr-only-focusable:not(:focus):not(:focus-within) { @apply sr-only; }
+}

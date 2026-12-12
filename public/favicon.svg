@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The mark: a signed document on the brand gradient, drawn at 64px so it
+       stays legible at the 16px a tab actually renders it. -->
+  <defs>
+    <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="55%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#0891b2"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#aurora)"/>
+  <path d="M20 16h16l10 10v22a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z"
+        fill="#fff" opacity=".96"/>
+  <path d="M36 16l10 10H38a2 2 0 0 1-2-2v-8z" fill="#a7f3d6"/>
+  <path d="M23 34l5 5 11-11" fill="none" stroke="#059669"
+        stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
